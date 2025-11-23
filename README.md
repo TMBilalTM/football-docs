@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## Maç Nabzı – API-Football Dashboard
 
-## Getting Started
+Modern, Google maç kartı tarzında skor merkezi. API-Football verisiyle canlı skor, yaklaşan maçlar ve Premier League tablosunu tek ekranda sunar. Arayüzde Magic UI / Aceternity benzeri mat cam kartlar ve gradientler kullanıldı.
 
-First, run the development server:
+### Özellikler
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Canlı nabız:** API-Football `fixtures` ucu üzerinden canlı maçlar kısa listesi.
+- **Öne çıkan kartı:** En önemsenen maç için gradientli skor kartı.
+- **Anlık istatistikler:** Canlı sayısı, yaklaşan kickoff, gün içi gol toplamı.
+- **Tablo görünümü:** Premier League ilk 6 takım form + puan bilgisi (`standings`).
+- **Akıllı cache:** Basit hafıza cache’i ile her uç için 15-120 dakikalık TTL; günlük 100 istek limiti korunur.
+- **Graceful fallback:** API anahtarı yoksa veya kota dolduysa mock verilerle UI bozulmaz.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Hızlı Başlangıç
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. **Gereksinimler**
+	- Node.js >= **20.9** (Next.js 16 için zorunlu). `nvm use 20` ya da benzer araçla uygun sürüme geçin.
+	- NPM (projede npm kullanılıyor).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+2. **Env dosyasını ayarla**
 
-## Learn More
+	```bash
+	cp .env.example .env.local
+	```
 
-To learn more about Next.js, take a look at the following resources:
+	`.env.local` dosyasında aşağıyı doldurun:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+	```bash
+	API_FOOTBALL_KEY=9693efdea4910acd7cb3724ea54f986f
+	# Opsiyonel: varsayılan Europe/Istanbul yerine farklı timezone
+	API_FOOTBALL_TIMEZONE=Europe/Istanbul
+	```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+3. **Geliştirme sunucusu**
 
-## Deploy on Vercel
+	```bash
+	npm install
+	npm run dev
+	```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+	Tarayıcıda [http://localhost:3000](http://localhost:3000) adresine gidin.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+4. **Üretim build’i**
+
+	```bash
+	npm run build
+	npm run start
+	```
+
+### Veri Kaynakları ve Cache Süreleri
+
+| Endpoint | Amaç | TTL |
+| --- | --- | --- |
+| `fixtures?date=<today>` | Bugünkü maçlar + canlı durum | 15 dk |
+| `fixtures?last=12` | Son sonuçlar | 30 dk |
+| `standings?league=39&season=<auto>` | Premier League tablo | 120 dk |
+
+`src/lib/cache.ts` içindeki in-memory store, Next.js server runtime’ı boyunca kaldığı için aynı istek tekrarlandığında limit harcanmaz. Gerekiyorsa `purgeCache()` ile temizleyebilirsiniz.
+
+### Proje Yapısı
+
+- `src/lib/api-football.ts` – API istekleri + tipler + dashboard yükleyicisi.
+- `src/lib/mock-data.ts` – Anahtar bulunamazsa kullanılan örnek maçlar.
+- `src/components/*` – Cam görünümlü kart ve tablo bileşenleri.
+- `src/app/page.tsx` – Tüm dashboard düzeni.
+
+### Sonraki Adımlar
+
+- Cihaz bazlı tema geçişi veya kullanıcıya özel lig filtreleri ekleyin.
+- Edge cache (KV / Redis) bağlayarak in-memory sınırlarını aşabilirsiniz.
+
+Herhangi bir sorunda `npm run lint` ile hızlı kontrol yapabilir veya `API_FOOTBALL_KEY` değerini doğrulayabilirsiniz.
